@@ -196,7 +196,9 @@ public sealed partial class PlayerService : IPlayerService
 #endif
             "--aout=winstore",
             //"--sout-chromecast-conversion-quality=0",
-            "--no-osd"
+            "--no-osd",
+            // Subtitle files that are not valid UTF-8 are read as Windows Arabic.
+            "--subsdec-encoding=Windows-1256"
         };
         options.AddRange(swapChainOptions);
 #if DEBUG

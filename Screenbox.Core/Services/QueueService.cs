@@ -121,13 +121,21 @@ public sealed class QueueService : IQueueService
 
     public async Task<QueueSession> ParseQueueAsync(MediaViewModel media, CancellationToken cancellationToken = default)
     {
-        if (media.Source is IExpandableMediaSource expandable)
+        IExpandableMediaSource? expandable = media.Source as IExpandableMediaSource;
+        if (expandable is null && media.Source is IUriMediaSource { Uri: var link } && ChannelListHelper.IsRemotePlaylist(link))
+        {
+            expandable = new RemoteM3uPlaylistMediaSource(link);
+        }
+
+        if (expandable is not null)
         {
             var items = await expandable.ExpandAsync(cancellationToken);
             if (items.Count > 0)
             {
                 var vms = items.Select(_mediaFactory.Create).ToList();
-                string title = Path.GetFileNameWithoutExtension(media.Name);
+                string title = media.Source is IUriMediaSource
+                    ? ChannelListHelper.GetListName(media.Location)
+                    : Path.GetFileNameWithoutExtension(media.Name);
                 string? token = (media.Source as IFileMediaSource)?.Token;
                 var origin = QueueOrigin.ForMediaCollection(
                     string.IsNullOrWhiteSpace(title) ? media.Name : title,

@@ -410,7 +410,7 @@ public sealed class DatabaseServiceTests
         string dbPath = Path.Combine(fixture.DirectoryPath, "screenbox.db");
         using var connection = OpenNonPooledConnection(dbPath);
         long userVersion = ReadUserVersion(connection);
-        await Assert.That(userVersion).IsEqualTo(1L);
+        await Assert.That(userVersion).IsEqualTo(2L);
     }
 
     [Test]
@@ -455,7 +455,7 @@ public sealed class DatabaseServiceTests
     [Test]
     public async Task InitializeAsync_PlaylistsTableWithExtraColumn_DoesNotDropPlaylistData()
     {
-        foreach (int initialVersion in new[] { 0, 2 })
+        foreach (int initialVersion in new[] { 0, 3 })
         {
             using var fixture = new TestDirectoryFixture();
             var initialDbService = new DatabaseService(NullLogger<DatabaseService>.Instance)
@@ -485,7 +485,7 @@ public sealed class DatabaseServiceTests
             await Assert.That(playlist.Items.Count).IsEqualTo(2);
 
             using var verifyConnection = OpenNonPooledConnection(dbPath);
-            long expectedVersion = initialVersion == 0 ? 1L : 2L;
+            long expectedVersion = initialVersion == 0 ? 2L : 3L;
             await Assert.That(ReadUserVersion(verifyConnection)).IsEqualTo(expectedVersion);
         }
     }
@@ -511,7 +511,7 @@ public sealed class DatabaseServiceTests
 
         using (var connection = OpenNonPooledConnection(dbPath))
         {
-            await Assert.That(ReadUserVersion(connection)).IsEqualTo(1L);
+            await Assert.That(ReadUserVersion(connection)).IsEqualTo(2L);
         }
 
         await dbService.SavePlaylistAsync(CreateSamplePlaylist("pl_after_corrupt", "Recovered DB"));
@@ -845,6 +845,53 @@ public sealed class DatabaseServiceTests
         }
 
         await File.WriteAllBytesAsync(dbPath, dbBytes);
+    }
+
+    [Test]
+    public async Task SavePlaylistAsync_EntryWithoutMediaRecord_KeepsItsTitle()
+    {
+        using var fixture = new TestDirectoryFixture();
+        var dbService = new DatabaseService(NullLogger<DatabaseService>.Instance)
+        {
+            DbFolderPath = fixture.DirectoryPath,
+        };
+        await dbService.SavePlaylistAsync(new PlaylistRecordDto
+        {
+            Id = "channels",
+            DisplayName = "Channels",
+            LastUpdated = DateTimeOffset.UtcNow,
+            Items = [new RawMediaRecordDto { Path = "http://example.com/live/1.ts", Title = "News HD" }],
+        });
+
+        PlaylistRecordDto? loaded = await dbService.LoadPlaylistAsync("channels");
+
+        await Assert.That(loaded!.Items[0].Title).IsEqualTo("News HD");
+    }
+
+    [Test]
+    public async Task InitializeAsync_VersionOneDatabase_AddsTitleColumnAndKeepsPlaylists()
+    {
+        using var fixture = new TestDirectoryFixture();
+        string dbPath = Path.Combine(fixture.DirectoryPath, "screenbox.db");
+        using (var connection = OpenNonPooledConnection(dbPath))
+        {
+            ExecuteNonQuery(connection, "CREATE TABLE playlists (id TEXT PRIMARY KEY, display_name TEXT NOT NULL, last_updated INTEGER NOT NULL);");
+            ExecuteNonQuery(connection, "CREATE TABLE playlist_items (id INTEGER PRIMARY KEY AUTOINCREMENT, playlist_id TEXT NOT NULL REFERENCES playlists(id) ON DELETE CASCADE, path TEXT NOT NULL, sort_order INTEGER NOT NULL);");
+            ExecuteNonQuery(connection, "INSERT INTO playlists VALUES ('old', 'Old list', 0);");
+            ExecuteNonQuery(connection, "INSERT INTO playlist_items (playlist_id, path, sort_order) VALUES ('old', 'C:\\Media\\track1.mp3', 0);");
+            ExecuteNonQuery(connection, "PRAGMA user_version = 1;");
+        }
+
+        var dbService = new DatabaseService(NullLogger<DatabaseService>.Instance)
+        {
+            DbFolderPath = fixture.DirectoryPath,
+        };
+        PlaylistRecordDto? loaded = await dbService.LoadPlaylistAsync("old");
+
+        await Assert.That(loaded!.Items.Count).IsEqualTo(1);
+        await Assert.That(loaded.Items[0].Path).IsEqualTo(@"C:\Media\track1.mp3");
+        using var verifyConnection = OpenNonPooledConnection(dbPath);
+        await Assert.That(ReadUserVersion(verifyConnection)).IsEqualTo(2L);
     }
 
     private static PlaylistRecordDto CreateSamplePlaylist(string id, string displayName)

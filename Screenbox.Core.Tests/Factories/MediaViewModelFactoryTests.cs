@@ -88,4 +88,16 @@ public class MediaViewModelFactoryTests
 
         await Assert.That(factory.GetOrCreate(original.Location)).IsSameReferenceAs(replacement);
     }
+
+    [Test]
+    public async Task Create_NetworkEntry_KeepsChannelNameAfterStreamMetadata()
+    {
+        var factory = CreateFactory(new LibraryContext());
+        var item = new ExpandedMediaItem(new UriMediaSource(new Uri("http://example.com/1.ts")), "News HD");
+
+        MediaViewModel media = factory.Create(item);
+        media.MediaInfo = new MediaInfo(Screenbox.Core.Enums.MediaPlaybackType.Video, "Stream title");
+
+        await Assert.That(media.Name).IsEqualTo("News HD");
+    }
 }

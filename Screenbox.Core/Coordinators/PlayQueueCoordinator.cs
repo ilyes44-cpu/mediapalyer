@@ -66,7 +66,12 @@ public sealed partial class PlayQueueCoordinator : ObservableRecipient, IPlayQue
     // Tracks shuffle backup, current index, and provides a snapshot for service calls.
     private QueueSession _queueSession;
 
+    private readonly IChannelListCoordinator? _channelLists;
+
     private Func<Task>? _delayPlay;
+
+    // Loading a channel list from a link takes time; only the latest request may replace the queue.
+    private int _queueRequestVersion;
 
     // When true, collection-changed events are deferred to avoid excessive
     // updates during bulk operations (e.g. ApplyQueueSnapshot, ClearQueue).
@@ -88,7 +93,8 @@ public sealed partial class PlayQueueCoordinator : ObservableRecipient, IPlayQue
         PlayerContext playerContext,
         IPlayQueueBufferManager bufferManager,
         ILogger<PlayQueueCoordinator> logger,
-        IMessenger? messenger = null)
+        IMessenger? messenger = null,
+        IChannelListCoordinator? channelLists = null)
         : base(messenger ?? WeakReferenceMessenger.Default)
     {
         _context = context;
@@ -100,6 +106,7 @@ public sealed partial class PlayQueueCoordinator : ObservableRecipient, IPlayQue
         _playerContext = playerContext;
         _bufferManager = bufferManager;
         _logger = logger;
+        _channelLists = channelLists;
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
 
         _queueSession = new QueueSession { SessionId = Guid.Empty };
@@ -160,15 +167,23 @@ public sealed partial class PlayQueueCoordinator : ObservableRecipient, IPlayQue
         }
         else
         {
+            int version = ++_queueRequestVersion;
             ClearQueue();
             QueueSession playlist = await _queueService.ParseQueueAsync(message.Value);
+            if (version != _queueRequestVersion)
+            {
+                return;
+            }
+
             ApplyQueueSnapshot(playlist, shouldPlay: true);
+            _ = _channelLists?.SaveAsync(playlist);
         }
     }
 
     /// <summary>Handles a request to clear the play queue.</summary>
     public void Receive(ClearQueueMessage message)
     {
+        _queueRequestVersion++;
         Clear();
     }
 
@@ -179,10 +194,12 @@ public sealed partial class PlayQueueCoordinator : ObservableRecipient, IPlayQue
     {
         // Note: we do not clone the playlist here so the sender retains control.
         // TODO: Consider cloning to prevent external modifications to the loaded playlist.
+        _queueRequestVersion++;
         var playNext = message.Value.CurrentItem;
         bool shouldPlay = message.ShouldPlay && playNext is not null;
         bool hasPlayer = MediaPlayer is not null;
         ApplyQueueSnapshot(message.Value, shouldPlay: shouldPlay && hasPlayer);
+        _ = _channelLists?.SaveAsync(message.Value);
         if (shouldPlay && !hasPlayer)
         {
             _delayPlay = () =>

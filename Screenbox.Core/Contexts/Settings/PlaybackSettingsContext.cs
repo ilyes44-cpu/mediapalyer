@@ -42,7 +42,7 @@ public sealed partial class PlaybackSettingsContext : SettingsContextBase<Playba
 
     public bool PersistPlaybackPosition
     {
-        get => Get(PersistPlaybackPositionKey, true);
+        get => Get(PersistPlaybackPositionKey, false);
         set => Set(PersistPlaybackPositionKey, value);
     }
 

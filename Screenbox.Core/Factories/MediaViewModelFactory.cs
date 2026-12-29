@@ -1,5 +1,6 @@
 using System;
 using Screenbox.Core.Contexts;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.MediaSources;
 using Screenbox.Core.ViewModels;
 using Windows.Storage;
@@ -33,7 +34,15 @@ public sealed class MediaViewModelFactory
         var vm = Create(item.Source);
         if (!string.IsNullOrEmpty(item.Title))
         {
-            vm.Name = item.Title;
+            // Network channels keep the name written in the list; files still prefer their own tags.
+            if (ChannelListHelper.IsNetworkLocation(item.Source.Location))
+            {
+                vm.SetFixedName(item.Title);
+            }
+            else
+            {
+                vm.Name = item.Title;
+            }
         }
 
         if (item.Duration.HasValue && item.Duration.Value > TimeSpan.Zero)

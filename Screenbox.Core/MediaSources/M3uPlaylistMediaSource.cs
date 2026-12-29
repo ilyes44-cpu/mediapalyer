@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Screenbox.Core.Helpers;
 using Screenbox.Core.Services;
 using Windows.Storage;
 
@@ -62,15 +62,6 @@ public class M3uPlaylistMediaSource : FileMediaSource, IExpandableMediaSource
             return Array.Empty<ExpandedMediaItem>();
         }
 
-        // If the file is an HLS adaptive stream manifest rather than a static playlist of media,
-        // do not expand into individual chunks; return empty so it plays directly.
-        if (content.Contains("#EXT-X-TARGETDURATION", StringComparison.OrdinalIgnoreCase) ||
-            content.Contains("#EXT-X-STREAM-INF", StringComparison.OrdinalIgnoreCase))
-        {
-            return Array.Empty<ExpandedMediaItem>();
-        }
-
-        var result = new List<ExpandedMediaItem>();
         Uri? baseUri = null;
         try
         {
@@ -86,87 +77,22 @@ public class M3uPlaylistMediaSource : FileMediaSource, IExpandableMediaSource
             // pass
         }
 
-        string extInfTitle = string.Empty;
-        TimeSpan extInfDuration = default;
+        var result = new List<ExpandedMediaItem>();
 
-        foreach (var rawLine in content.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        // HLS manifests yield no entries, so the file plays directly.
+        foreach (M3uEntry entry in M3uParser.Parse(content, baseUri, cancellationToken))
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var line = rawLine.Trim();
-            if (string.IsNullOrEmpty(line))
-                continue;
-
-            if (line.StartsWith("#EXTINF:", StringComparison.OrdinalIgnoreCase))
-            {
-                (extInfTitle, extInfDuration) = ParseExtInf(line);
-                continue;
-            }
-
-            if (line[0] == '#')
-                continue;
-
             try
             {
-                string targetPathOrUri = line;
-                if (!Uri.TryCreate(line, UriKind.Absolute, out var uri))
-                {
-                    if (Uri.TryCreate(line, UriKind.Relative, out var relativeUri) && baseUri != null)
-                    {
-                        var resolvedUri = new Uri(baseUri, relativeUri);
-                        targetPathOrUri = resolvedUri.IsFile ? resolvedUri.LocalPath : resolvedUri.AbsoluteUri;
-                    }
-                    else
-                    {
-                        continue;
-                    }
-                }
-                else if (uri.IsFile)
-                {
-                    targetPathOrUri = uri.LocalPath;
-                }
-
-                var source = _sourceFactory.Create(targetPathOrUri);
-                result.Add(new ExpandedMediaItem(
-                    source,
-                    string.IsNullOrEmpty(extInfTitle) ? null : extInfTitle,
-                    extInfDuration > TimeSpan.Zero ? extInfDuration : null));
+                var source = _sourceFactory.Create(entry.Target);
+                result.Add(new ExpandedMediaItem(source, entry.Title, entry.Duration));
             }
             catch (Exception)
             {
                 continue;
             }
-            finally
-            {
-                extInfTitle = string.Empty;
-                extInfDuration = default;
-            }
         }
 
         return result;
-    }
-
-    private static (string title, TimeSpan duration) ParseExtInf(string line)
-    {
-        const string prefix = "#EXTINF:";
-        var body = line.Substring(prefix.Length);
-        var commaIndex = body.IndexOf(',');
-        if (commaIndex < 0)
-            return (string.Empty, default);
-
-        var title = body.Substring(commaIndex + 1).Trim();
-        var durationPart = body.Substring(0, commaIndex).Trim();
-
-        var spaceIndex = durationPart.IndexOf(' ');
-        var durationStr = spaceIndex >= 0 ? durationPart.Substring(0, spaceIndex) : durationPart;
-
-        TimeSpan duration = default;
-        if (double.TryParse(durationStr, NumberStyles.Float, CultureInfo.InvariantCulture, out double seconds)
-            && seconds >= 0)
-        {
-            duration = TimeSpan.FromSeconds(seconds);
-        }
-
-        return (string.IsNullOrEmpty(title) ? string.Empty : title, duration);
     }
 }

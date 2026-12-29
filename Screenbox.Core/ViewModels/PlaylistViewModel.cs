@@ -527,7 +527,19 @@ public sealed partial class PlaylistViewModel : ObservableRecipient,
         if (!existing)
         {
             if (!string.IsNullOrEmpty(record.Title))
-                media.Name = record.Title;
+            {
+                // A saved channel name (not just the file name fallback) must survive stream metadata.
+                if (ChannelListHelper.IsNetworkLocation(record.Path) &&
+                    record.Title != media.Source.Name &&
+                    record.Title != Path.GetFileName(record.Path))
+                {
+                    media.SetFixedName(record.Title);
+                }
+                else
+                {
+                    media.Name = record.Title;
+                }
+            }
 
             media.MediaInfo = record.ToMediaInfo();
 

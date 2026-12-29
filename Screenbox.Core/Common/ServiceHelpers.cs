@@ -71,6 +71,7 @@ public static class ServiceHelpers
         // Coordinators
         services.AddSingleton<ILibraryCoordinator, LibraryCoordinator>();
         services.AddSingleton<IPlayQueueCoordinator, PlayQueueCoordinator>();
+        services.AddSingleton<IChannelListCoordinator, ChannelListCoordinator>();
         services.AddSingleton<IPlayQueueBufferManager, PlayQueueBufferManager>();
         services.AddSingleton<IPlaybackProgressTracker, PlaybackProgressTracker>();
         services.AddSingleton<IRecentMediaCoordinator, RecentMediaCoordinator>();

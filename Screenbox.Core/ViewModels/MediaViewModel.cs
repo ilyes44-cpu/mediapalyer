@@ -79,6 +79,7 @@ public sealed partial class MediaViewModel : ObservableRecipient, IMediaPlayback
     public partial bool IsPlaying { get; set; }
 
     private WeakReference<BitmapImage>? _thumbnailRef;
+    private bool _hasFixedName;
 
     public MediaViewModel(IMediaSource source, MediaInfo? mediaInfo = null)
     {
@@ -90,6 +91,15 @@ public sealed partial class MediaViewModel : ObservableRecipient, IMediaPlayback
         _options = new List<string>();
         Options = new ReadOnlyCollection<string>(_options);
         AltCaption = source.Name;
+    }
+
+    /// <summary>
+    /// Sets a name that stream metadata must not replace, such as an IPTV channel name.
+    /// </summary>
+    public void SetFixedName(string name)
+    {
+        _hasFixedName = true;
+        Name = name;
     }
 
     partial void OnMediaInfoChanged(MediaInfo value)
@@ -225,7 +235,7 @@ public sealed partial class MediaViewModel : ObservableRecipient, IMediaPlayback
                 : MediaInfo.VideoProperties.Title
         };
 
-        if (!string.IsNullOrEmpty(title))
+        if (!_hasFixedName && !string.IsNullOrEmpty(title))
         {
             Name = title;
         }

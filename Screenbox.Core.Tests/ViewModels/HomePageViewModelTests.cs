@@ -39,7 +39,7 @@ public sealed class HomePageViewModelTests
         var libraryContext = new LibraryContext();
         var mediaFactory = new MediaViewModelFactory(new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)), libraryContext);
         var settingsStorage = new MemorySettingsStorage();
-        var generalSettings = new GeneralSettingsContext(settingsStorage);
+        var generalSettings = new GeneralSettingsContext(settingsStorage) { ShowRecent = true };
 
         var vm = new HomePageViewModel(
             recentContext,
@@ -96,7 +96,7 @@ public sealed class HomePageViewModelTests
         var libraryContext = new LibraryContext();
         var mediaFactory = new MediaViewModelFactory(new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)), libraryContext);
         var settingsStorage = new MemorySettingsStorage();
-        var generalSettings = new GeneralSettingsContext(settingsStorage);
+        var generalSettings = new GeneralSettingsContext(settingsStorage) { ShowRecent = true };
 
         var vm = new HomePageViewModel(
             recentContext,
@@ -136,7 +136,7 @@ public sealed class HomePageViewModelTests
         var libraryContext = new LibraryContext();
         var mediaFactory = new MediaViewModelFactory(new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)), libraryContext);
         var settingsStorage = new MemorySettingsStorage();
-        var generalSettings = new GeneralSettingsContext(settingsStorage);
+        var generalSettings = new GeneralSettingsContext(settingsStorage) { ShowRecent = true };
 
         var vm = new HomePageViewModel(
             recentContext,
@@ -190,7 +190,7 @@ public sealed class HomePageViewModelTests
         var libraryContext = new LibraryContext();
         var mediaFactory = new MediaViewModelFactory(new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)), libraryContext);
         var settingsStorage = new MemorySettingsStorage();
-        var generalSettings = new GeneralSettingsContext(settingsStorage);
+        var generalSettings = new GeneralSettingsContext(settingsStorage) { ShowRecent = true };
 
         var vm = new HomePageViewModel(
             recentContext,
@@ -237,7 +237,7 @@ public sealed class HomePageViewModelTests
         var selection = new SelectionViewModel();
         var libraryContext = new LibraryContext();
         var mediaFactory = new MediaViewModelFactory(new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)), libraryContext);
-        var generalSettings = new GeneralSettingsContext(new MemorySettingsStorage());
+        var generalSettings = new GeneralSettingsContext(new MemorySettingsStorage()) { ShowRecent = true };
 
         var track1 = new RecentMediaItemViewModel(CreateDummyMedia("Track 1"), messenger);
         var track2 = new RecentMediaItemViewModel(CreateDummyMedia("Track 2"), messenger);
@@ -281,7 +281,7 @@ public sealed class HomePageViewModelTests
         var selection = new SelectionViewModel();
         var libraryContext = new LibraryContext();
         var mediaFactory = new MediaViewModelFactory(new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)), libraryContext);
-        var generalSettings = new GeneralSettingsContext(new MemorySettingsStorage());
+        var generalSettings = new GeneralSettingsContext(new MemorySettingsStorage()) { ShowRecent = true };
 
         var vm = new HomePageViewModel(
             recentContext,
@@ -316,7 +316,7 @@ public sealed class HomePageViewModelTests
         var selection = new SelectionViewModel();
         var libraryContext = new LibraryContext();
         var mediaFactory = new MediaViewModelFactory(new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)), libraryContext);
-        var generalSettings = new GeneralSettingsContext(new MemorySettingsStorage());
+        var generalSettings = new GeneralSettingsContext(new MemorySettingsStorage()) { ShowRecent = true };
 
         var vm = new HomePageViewModel(
             recentContext,
@@ -401,7 +401,7 @@ public sealed class HomePageViewModelTests
         var selection = new SelectionViewModel();
         var libraryContext = new LibraryContext();
         var mediaFactory = new MediaViewModelFactory(new MediaSourceFactory(new FilesService(NullLogger<FilesService>.Instance)), libraryContext);
-        var generalSettings = new GeneralSettingsContext(new MemorySettingsStorage());
+        var generalSettings = new GeneralSettingsContext(new MemorySettingsStorage()) { ShowRecent = true };
 
         var vm = new HomePageViewModel(
             recentContext,

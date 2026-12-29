@@ -40,20 +40,22 @@ public sealed partial class DatabaseService
         {
             cmd.CommandText = """
                 INSERT INTO playlist_items
-                    (playlist_id, path, sort_order)
+                    (playlist_id, path, title, sort_order)
                 VALUES
-                    (@pid, @path, @order);
+                    (@pid, @path, @title, @order);
                 """;
 
             var p = cmd.Parameters;
             p.AddWithValue("@pid", playlist.Id);
             var pPath = p.Add("@path", SqliteType.Text);
+            var pTitle = p.Add("@title", SqliteType.Text);
             var pOrder = p.Add("@order", SqliteType.Integer);
 
             for (int i = 0; i < playlist.Items.Count; i++)
             {
                 RawMediaRecordDto item = playlist.Items[i];
                 pPath.Value = item.Path;
+                pTitle.Value = ToDbTitle(item.Title);
                 pOrder.Value = i;
                 cmd.ExecuteNonQuery();
             }
@@ -135,6 +137,9 @@ public sealed partial class DatabaseService
         cmd.ExecuteNonQuery();
     }
 
+    private static object ToDbTitle(string? title) =>
+        string.IsNullOrWhiteSpace(title) ? DBNull.Value : title;
+
     private static List<RawMediaRecordDto> ReadPlaylistItems(SqliteConnection connection, string playlistId)
     {
         using var cmd = connection.CreateCommand();
@@ -181,7 +186,7 @@ public sealed partial class DatabaseService
 
     private const string SelectPlaylistItemsWithMetadataSql = """
         SELECT pi.path,
-               mr.title, mr.media_type, mr.date_added, mr.duration_ticks, mr.year,
+               COALESCE(mr.title, pi.title), mr.media_type, mr.date_added, mr.duration_ticks, mr.year,
                mr.artist, mr.album, mr.album_artist, mr.composers, mr.genre, mr.track_number,
                mr.subtitle, mr.producers, mr.writers, mr.bitrate, mr.width, mr.height, mr.video_bitrate
         FROM playlist_items pi

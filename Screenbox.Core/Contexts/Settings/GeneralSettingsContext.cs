@@ -29,7 +29,7 @@ public sealed partial class GeneralSettingsContext : SettingsContextBase<General
 
     public bool ShowRecent
     {
-        get => Get(ShowRecentKey, true);
+        get => Get(ShowRecentKey, false);
         set => Set(ShowRecentKey, value);
     }
 
