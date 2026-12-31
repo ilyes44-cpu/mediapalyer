@@ -758,7 +758,10 @@ public sealed partial class PlayQueueCoordinator : ObservableRecipient, IPlayQue
                 BroadcastSessionStarted(value);
             });
 
-            if (media.Source is IUriMediaSource && MediaPlayer?.PlaybackItem is { } currentPlaybackItem)
+            // Probing a stream opens a second connection, which slows channel switching and which many
+            // IPTV providers limit. Only a channel that is itself a list still needs it.
+            bool isPlainChannel = media.IsChannel && !media.Location.Contains(".m3u", StringComparison.OrdinalIgnoreCase);
+            if (!isPlainChannel && media.Source is IUriMediaSource && MediaPlayer?.PlaybackItem is { } currentPlaybackItem)
             {
                 await CheckSubItemsAsync(value, currentPlaybackItem, token);
             }

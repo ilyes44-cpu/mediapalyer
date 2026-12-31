@@ -294,7 +294,9 @@ public sealed partial class PlayerPageViewModel : ObservableRecipient,
                 _dispatcherQueue.TryEnqueue(() => UpdatePropertiesWithCurrentItem(current));
             }
 
-            if (MediaPlayer?.PlaybackItem is { } playbackItem &&
+            // Channels are not probed, to avoid a second connection while they start.
+            if (!current.IsChannel &&
+                MediaPlayer?.PlaybackItem is { } playbackItem &&
                 ReferenceEquals(playbackItem.Source, current.Source))
             {
                 await current.LoadDetailsAsync(_playbackMetadataService, playbackItem);

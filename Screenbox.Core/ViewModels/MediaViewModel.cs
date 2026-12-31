@@ -93,6 +93,9 @@ public sealed partial class MediaViewModel : ObservableRecipient, IMediaPlayback
         AltCaption = source.Name;
     }
 
+    /// <summary>Gets a value indicating whether this is a named channel from a channel list.</summary>
+    public bool IsChannel => _hasFixedName;
+
     /// <summary>
     /// Sets a name that stream metadata must not replace, such as an IPTV channel name.
     /// </summary>

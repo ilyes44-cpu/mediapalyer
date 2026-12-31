@@ -99,5 +99,6 @@ public class MediaViewModelFactoryTests
         media.MediaInfo = new MediaInfo(Screenbox.Core.Enums.MediaPlaybackType.Video, "Stream title");
 
         await Assert.That(media.Name).IsEqualTo("News HD");
+        await Assert.That(media.IsChannel).IsTrue();
     }
 }
